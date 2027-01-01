@@ -17,7 +17,7 @@ import {
   Shuffle, Maximize2, Network, Codesandbox, Hexagon, Triangle,
   Trophy, Medal
 } from 'lucide-react';
-import Spline from '@splinetool/react-spline';
+import { projects, contactDraft, galleryUrl } from './data/portfolio.mjs';
 import profileImage from 'figma:asset/327d0ab60ed3cb48f1ef415c6eaf8ce80f346961.png';
 
 /* ============================================
@@ -62,18 +62,21 @@ const FloatingIcon = ({ Icon, delay = 0 }: { Icon: any; delay?: number }) => {
    TYPEWRITER TEXT COMPONENT
    ============================================ */
 const TypewriterText = ({ texts }: { texts: string[] }) => {
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => { const preference = window.matchMedia('(prefers-reduced-motion: reduce)'); const update = () => setReducedMotion(preference.matches); preference.addEventListener?.('change', update); return () => preference.removeEventListener?.('change', update); }, []);
   const [displayText, setDisplayText] = useState('');
   const [textIndex, setTextIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
+    if (reducedMotion) return;
     const currentText = texts[textIndex];
     const timeout = setTimeout(() => {
       if (!isDeleting) {
         if (displayText.length < currentText.length) {
           setDisplayText(currentText.slice(0, displayText.length + 1));
         } else {
-          setTimeout(() => setIsDeleting(true), 2000);
+          setIsDeleting(true);
         }
       } else {
         if (displayText.length > 0) {
@@ -83,16 +86,17 @@ const TypewriterText = ({ texts }: { texts: string[] }) => {
           setTextIndex((textIndex + 1) % texts.length);
         }
       }
-    }, isDeleting ? 50 : 100);
+    }, isDeleting ? 50 : (displayText.length === currentText.length ? 2000 : 100));
 
     return () => clearTimeout(timeout);
-  }, [displayText, textIndex, isDeleting, texts]);
+  }, [displayText, textIndex, isDeleting, texts, reducedMotion]);
 
   return (
     <span className="inline-flex items-center gap-2">
       <Sparkles className="w-6 h-6 inline-block animate-pulse" style={{ color: 'rgb(var(--accent-visual))' }} />
-      {displayText}
-      <span className="animate-pulse">|</span>
+      <span className="legacy-sr-only">{texts[0]}</span>
+      <span aria-hidden="true">{reducedMotion ? texts[0] : displayText}</span>
+      {!reducedMotion && <span aria-hidden="true" className="animate-pulse">|</span>}
     </span>
   );
 };
@@ -130,6 +134,8 @@ const ModeToggle = () => {
         backgroundColor: isHackerMode ? 'rgba(0, 255, 65, 0.2)' : 'rgba(var(--accent-interaction), 0.2)',
         borderColor: isHackerMode ? 'rgb(0, 255, 65)' : 'rgb(var(--accent-interaction))'
       }}
+      aria-pressed={isHackerMode}
+      aria-label="Hacker mode"
       title={isHackerMode ? 'Switch to Recruiter Mode' : 'Switch to Hacker Mode'}
     >
       {/* Animated glow */}
@@ -165,11 +171,11 @@ const ScrollProgress = () => {
   useEffect(() => {
     const handleScroll = () => {
       const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled = (window.scrollY / totalHeight) * 100;
+      const scrolled = totalHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / totalHeight) * 100)) : 0;
       setProgress(scrolled);
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -249,34 +255,26 @@ const MorphingButton = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [draftRequested, setDraftRequested] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    
-    const subject = `Portfolio Contact from ${name}`;
-    const body = `Name: ${name}%0D%0AEmail: ${email}%0D%0A%0D%0AMessage:%0D%0A${message}`;
-    window.open(`mailto:janmejay24.official@gmail.com?subject=${subject}&body=${body}`, '_blank');
-    
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setName('');
-      setEmail('');
-      setMessage('');
-    }, 3000);
+    setDraftRequested(true);
+    window.location.href = contactDraft(name, email, message);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="group">
-        <label className="flex items-center gap-2 text-sm mb-2" style={{ color: 'rgb(var(--text-secondary))' }}>
+        <label htmlFor="contact-name" className="flex items-center gap-2 text-sm mb-2" style={{ color: 'rgb(var(--text-secondary))' }}>
           <User className="w-4 h-4" />
           Name
         </label>
         <input
           type="text"
+          id="contact-name"
           value={name}
+          maxLength={100}
           onChange={(e) => setName(e.target.value)}
           required
           className="w-full px-4 py-3 rounded-lg border-2 bg-transparent transition-all duration-300 focus:outline-none"
@@ -296,13 +294,15 @@ const MorphingButton = () => {
       </div>
       
       <div className="group">
-        <label className="flex items-center gap-2 text-sm mb-2" style={{ color: 'rgb(var(--text-secondary))' }}>
+        <label htmlFor="contact-email" className="flex items-center gap-2 text-sm mb-2" style={{ color: 'rgb(var(--text-secondary))' }}>
           <Mail className="w-4 h-4" />
           Email
         </label>
         <input
           type="email"
+          id="contact-email"
           value={email}
+          maxLength={254}
           onChange={(e) => setEmail(e.target.value)}
           required
           className="w-full px-4 py-3 rounded-lg border-2 bg-transparent transition-all duration-300 focus:outline-none"
@@ -322,12 +322,14 @@ const MorphingButton = () => {
       </div>
       
       <div className="group">
-        <label className="flex items-center gap-2 text-sm mb-2" style={{ color: 'rgb(var(--text-secondary))' }}>
+        <label htmlFor="contact-message" className="flex items-center gap-2 text-sm mb-2" style={{ color: 'rgb(var(--text-secondary))' }}>
           <MessageCircle className="w-4 h-4" />
           Message
         </label>
         <textarea
+          id="contact-message"
           value={message}
+          maxLength={1500}
           onChange={(e) => setMessage(e.target.value)}
           required
           rows={4}
@@ -349,33 +351,20 @@ const MorphingButton = () => {
       
       <button
         type="submit"
-        disabled={isSubmitted}
         className="group relative w-full py-4 rounded-lg font-semibold overflow-hidden transition-all duration-500 hover:scale-[1.02]"
         style={{
-          background: isSubmitted 
-            ? 'rgb(var(--accent-visual))' 
-            : 'linear-gradient(135deg, rgb(var(--accent-interaction)), rgb(var(--accent-visual)))',
+          background: 'linear-gradient(135deg, rgb(var(--accent-interaction)), rgb(var(--accent-visual)))',
           color: 'rgb(var(--text-primary))',
-          transform: isSubmitted ? 'scale(0.98)' : 'scale(1)',
-          boxShadow: isSubmitted ? 'none' : '0 10px 30px rgba(var(--accent-interaction), 0.4)'
+          transform: 'scale(1)',
+          boxShadow: '0 10px 30px rgba(var(--accent-interaction), 0.4)'
         }}
       >
         {/* Animated shimmer */}
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
         
-        <span className={`flex items-center justify-center gap-2 transition-opacity duration-300 ${isSubmitted ? 'opacity-0' : 'opacity-100'}`}>
-          <Send className="w-5 h-5" />
-          Send Message
-        </span>
-        <span 
-          className={`absolute inset-0 flex items-center justify-center gap-2 transition-opacity duration-300 ${
-            isSubmitted ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <CheckCircle2 className="w-5 h-5" />
-          Message Sent!
-        </span>
+        <span className="flex items-center justify-center gap-2"><Send className="w-5 h-5" /> Open email draft</span>
       </button>
+      <p role="status">{draftRequested ? "Email draft requested. If no email app opens, use the contact email directly. Nothing has been sent." : "Opens your email app. Review and send there."}</p>
     </form>
   );
 };
@@ -385,35 +374,12 @@ const MorphingButton = () => {
    ============================================ */
 const ExplodingProjectCard = ({ project, delay, dataProject }: { project: any; delay: number; dataProject: string }) => {
   const [isHovered, setIsHovered] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setTimeout(() => setIsVisible(true), delay);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-
-    const element = document.getElementById(`project-${delay}`);
-    if (element) observer.observe(element);
-
-    return () => {
-      if (element) observer.unobserve(element);
-    };
-  }, [delay]);
 
   return (
     <div
       id={`project-${delay}`}
       data-project={dataProject}
-      className={`group relative cursor-pointer transition-all duration-700 ${
-        isVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-12 scale-95'
-      }`}
+      className="group relative transition-all duration-700"
       style={{ perspective: '1000px' }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -475,7 +441,8 @@ const ExplodingProjectCard = ({ project, delay, dataProject }: { project: any; d
         {project.github && (
           <a
             href={project.github}
-            target="__blank"
+            aria-label={`View source for ${project.title}`}
+            target="_blank"
             rel="noopener noreferrer"
             className="group/btn inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 transition-all duration-300 hover:scale-105"
             style={{
@@ -495,7 +462,7 @@ const ExplodingProjectCard = ({ project, delay, dataProject }: { project: any; d
 
       {/* Floating Badge */}
       <div
-        className="absolute top-4 right-4 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all duration-500"
+        className="legacy-evidence-badge px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all duration-500"
         style={{
           background: 'linear-gradient(135deg, #00BFFF, #00D09C)',
           color: '#0B0F19',
@@ -505,7 +472,7 @@ const ExplodingProjectCard = ({ project, delay, dataProject }: { project: any; d
         }}
       >
         <Star className="w-3 h-3 fill-current" />
-        Featured
+        {project.status}
       </div>
     </div>
   );
@@ -537,77 +504,33 @@ export default function App() {
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+      element.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   };
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
-  const projects = [
-    {
-      title: 'Epispy — Disease Epidemic Predictor',
-      description: 'Built for MumbaiHacks Round 2 - A comprehensive epidemic prediction system using machine learning to forecast disease outbreaks. Implemented data analysis, predictive modeling, and visualization for real-time epidemic monitoring.',
-      tags: ['ML', 'Python', 'Data Science', 'Hackathon'],
-      icon: '🦠',
-      dataProject: 'epispy-epidemic',
-      github: 'https://github.com/JSR2406/EPISPY-DEMO-'
-    },
-    {
-      title: 'Heart Disease Prediction System',
-      description: 'Advanced Excel-based predictive analytics project using statistical modeling and data visualization to predict heart disease risk. Implemented complex formulas, pivot tables, and interactive dashboards for medical data analysis.',
-      tags: ['Advanced Excel', 'Analytics', 'Healthcare'],
-      icon: '❤️',
-      dataProject: 'heart-disease',
-      github: 'https://docs.google.com/presentation/d/1XzU2yikHn3PyZHPqs0mSxV558uOdIZLA/edit?usp=sharing&ouid=108338498767957209632&rtpof=true&sd=true'
-    },
-    {
-      title: 'Fake News Detector System',
-      description: 'Developed an ML-based classifier to identify misinformation from text messages. Implemented data preprocessing, feature extraction, and model evaluation to achieve high detection accuracy.',
-      tags: ['ML', 'NLP', 'Python'],
-      icon: '🔍',
-      dataProject: 'fake-news',
-      github: 'https://github.com/JSR2406/MINI-PROJECT-FAKE-NEWS-DETECTOR-'
-    },
-    {
-      title: 'Sambhav 3.0 — Techfest Website',
-      description: 'Led a 10-member team to design, build, and deploy the official college techfest website. Oversaw sprint planning, frontend and backend coordination, and final deployment.',
-      tags: ['Web Dev', 'Leadership', 'React'],
-      icon: '🎪',
-      dataProject: 'sambhav',
-      github: 'https://github.com/JSR2406/Sambhav3.0-2025'
-    },
-    {
-      title: 'Telemedicine Healthcare App',
-      description: 'Prototyped a healthcare consultation app with appointment scheduling, triage logic, and remote-care dashboard. Contributed to backend APIs and interface design.',
-      tags: ['Full Stack', 'Healthcare', 'SIH'],
-      icon: '🏥',
-      dataProject: 'telemedicine',
-      github: 'https://github.com/JSR2406/Telemedicine-health-care-system-SIH-'
-    },
-    {
-      title: 'Student Performance Tracker',
-      description: 'Created interactive dashboards for tracking academic performance. Developed visual KPIs and drill-downs enabling faculty to identify low-performing segments.',
-      tags: ['Power BI', 'Analytics', 'Dashboard'],
-      icon: '📊',
-      dataProject: 'tracker',
-      github: 'https://docs.google.com/document/d/1uSNsrdObLdJgDZCvt7HIF8EQmbewOYWULnN4aUECFnw/edit?tab=t.0'
-    }
-  ];
 
   const experiences = [
+    { title: 'Founder’s Office · EV Intelligence', company: 'SpidoAI', period: 'Present', description: 'Research EV customer pain points, competitor positioning and registration trends; prepare source-checked product and go-to-market briefs.', icon: BarChart3 },
+    { title: 'Co-Founder · AI Product Engineering', company: 'ZyloScore', period: 'Sep 2026 – Present', description: 'Co-developed and validated an AI product from development through first release.', icon: Rocket },
+    { title: 'Founder’s Office Intern', company: 'Creator Scout', period: '2026', description: 'Role focus: creator and brand research, outreach tracking and product feedback.', icon: Users },
+    { title: 'Full-Stack Developer Intern (training programme)', company: 'Enginow', period: '2026', description: 'Completed full-stack development training and practical assignments.', icon: Code2 },
+    { title: 'AI & Analytics Intern', company: 'Xylofy AI', period: 'Apr – May 2026', description: 'Built Power BI dashboards using SQL joins and window functions, and cleaned and visualized a sentiment-analysis dataset.', icon: Brain },
+
     {
-      title: 'Workflow Automation Developer',
-      company: 'n8n',
-      period: 'Current',
+      title: 'Workflow Automation',
+      company: 'Independent projects (n8n)',
+      period: 'Project work',
       description: 'Building and refining automated workflows using n8n for complex, multi-step business process automation and integration solutions.',
       icon: Workflow
     },
@@ -621,7 +544,7 @@ export default function App() {
     {
       title: 'Technical Lead',
       company: 'Sambhav 3.0 (College Techfest)',
-      period: 'Current',
+      period: 'College techfest',
       description: 'Led a 10-member cross-functional team to deliver the full event website. Managed technical workflows and quality control for all project modules.',
       icon: Users
     },
@@ -651,7 +574,7 @@ export default function App() {
   const achievements = [
     { text: 'Class X School Topper (97.2%)', icon: Trophy },
     { text: 'Class XII 3rd Rank in PCM Stream (89.4%)', icon: Award },
-    { text: 'Current CGPA: 9.66/10 | Class Rank: 1', icon: Target },
+    { text: 'Current CGPA: 9.03/10 · First-year rank 1 (9.66/10)', icon: Target },
     { text: 'Technical Lead – Sambhav 3.0 (led 10-member team)', icon: Users },
     { text: 'House Captain – The Aditya Birla Public School (2022–2023)', icon: Star },
     { text: 'Participant – Smart India Hackathon', icon: Lightbulb }
@@ -673,7 +596,7 @@ export default function App() {
       icon: Code2
     },
     'ML & Libraries': {
-      skills: ['NumPy', 'Pandas', 'Matplotlib', 'scikit-learn'],
+      skills: ['NumPy', 'Pandas', 'Matplotlib', 'scikit-learn', 'PyTorch', 'LangGraph', 'LangChain', 'RAG'],
       icon: Brain
     },
     'Data & BI Tools': {
@@ -681,7 +604,7 @@ export default function App() {
       icon: BarChart3
     },
     'Other Tools': {
-      skills: ['Git', 'Google Analytics', 'n8n'],
+      skills: ['Git', 'Google Analytics', 'n8n', 'FastAPI', 'Next.js', 'Docker', 'GitHub Actions', 'pytest'],
       icon: Settings
     },
     'Core Areas': {
@@ -692,6 +615,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen transition-colors duration-500 overflow-x-hidden" style={{ color: 'rgb(var(--text-primary))' }}>
+      <a className="legacy-skip-link" href="#projects">Skip to projects</a>
       <AnimatedBackground />
       <ScrollProgress />
 
@@ -708,7 +632,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex justify-between items-center">
             {/* Logo with polymorphic effect */}
-            <div 
+            <button type="button" aria-label="Go to home"
               className="flex items-center gap-3 group cursor-pointer relative"
               onClick={() => scrollToSection('home')}
             >
@@ -725,8 +649,9 @@ export default function App() {
               <span className="text-2xl font-bold transition-all duration-300 group-hover:tracking-wider" style={{ color: 'rgb(var(--text-primary))' }}>
                 JSR
               </span>
-            </div>
+            </button>
             
+            <details className="legacy-mobile-nav"><summary>Menu</summary><div>{["home","about","skills","projects","experience","achievements","contact"].map(id => <a href={"#"+id} key={id} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); }}>{id}</a>)}</div></details>
             {/* Navigation Links */}
             <div className="hidden md:flex items-center space-x-1">
               {[
@@ -811,6 +736,9 @@ export default function App() {
 
       {/* Scroll to Top Button */}
       <button
+        aria-label="Back to top"
+        tabIndex={showScrollTop ? 0 : -1}
+        aria-hidden={!showScrollTop}
         onClick={scrollToTop}
         className={`fixed bottom-8 right-8 z-50 p-4 rounded-full transition-all duration-500 group ${
           showScrollTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-16 pointer-events-none'
@@ -942,7 +870,7 @@ export default function App() {
             </button>
             
             <a
-              href="https://docs.google.com/document/d/18wDrS_78Opueu9Oy-PTTSAaIVM8e9fck/edit?usp=sharing&ouid=108338498767957209632&rtpof=true&sd=true"
+              href={galleryUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group relative px-8 py-3.5 rounded-lg border-2 transition-all duration-300 hover:rounded-2xl hover:scale-105 font-semibold flex items-center gap-2"
@@ -953,13 +881,11 @@ export default function App() {
               }}
             >
               <Eye className="w-5 h-5 group-hover:scale-110 transition-transform duration-300" />
-              <span>View Resume</span>
+              <span>Project Gallery</span>
             </a>
             
             <a
-              href="https://drive.google.com/uc?export=download&id=1DXq_E82fBkVDuHhjnnaVEZct6UfwV0Cc"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#contact"
               className="group relative px-8 py-3.5 rounded-lg border-2 transition-all duration-300 hover:rounded-2xl hover:scale-105 font-semibold flex items-center gap-2"
               style={{
                 borderColor: 'rgb(var(--accent-interaction))',
@@ -967,8 +893,8 @@ export default function App() {
                 backgroundColor: 'rgba(var(--accent-interaction), 0.1)'
               }}
             >
-              <Download className="w-5 h-5 group-hover:translate-y-1 transition-transform duration-300" />
-              <span>Download CV</span>
+              <Mail className="w-5 h-5 group-hover:translate-y-1 transition-transform duration-300" />
+              <span>Request CV</span>
             </a>
           </div>
           
@@ -1046,7 +972,7 @@ export default function App() {
                       <p className="text-sm mt-1" style={{ color: 'rgb(var(--text-secondary))' }}>B.Tech – AI & Data Science (2024 – 2028)</p>
                       <div className="flex items-center gap-2 mt-2">
                         <Star className="w-4 h-4 fill-current" style={{ color: 'rgb(var(--accent-visual))' }} />
-                        <p className="font-semibold" style={{ color: 'rgb(var(--accent-visual))' }}>CGPA: 9.66/10 | Class Rank: 1</p>
+                        <p className="font-semibold" style={{ color: 'rgb(var(--accent-visual))' }}>CGPA: 9.03/10 · First-year rank 1 (9.66/10)</p>
                       </div>
                     </div>
                     <div className="p-4 rounded-lg transition-all duration-300 hover:bg-[rgba(var(--accent-visual),0.05)]">
@@ -1171,7 +1097,7 @@ export default function App() {
       </section>
 
       {/* Projects Section with enhanced cards */}
-      <section id="projects" className="min-h-screen flex items-center justify-center px-6 py-20">
+      <section tabIndex={-1} id="projects" className="min-h-screen flex items-center justify-center px-6 py-20">
         <div className="max-w-6xl mx-auto w-full">
           <div className="flex items-center justify-center gap-3 mb-12">
             <Boxes className="w-8 h-8" style={{ color: 'rgb(var(--accent-visual))' }} />
@@ -1183,7 +1109,7 @@ export default function App() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project, index) => (
               <ExplodingProjectCard
-                key={index}
+                key={project.dataProject}
                 project={project}
                 delay={index * 100}
                 dataProject={project.dataProject}
@@ -1526,7 +1452,7 @@ export default function App() {
             
             <p className="flex items-center justify-center gap-2" style={{ color: 'rgb(var(--text-secondary))' }}>
               <Code className="w-4 h-4" />
-              © 2025 All rights reserved. Built with React & TypeScript.
+              © {new Date().getFullYear()} All rights reserved. Built with React & TypeScript.
             </p>
             
             <div className="flex items-center justify-center gap-2 text-sm" style={{ color: 'rgba(var(--text-secondary), 0.6)' }}>
