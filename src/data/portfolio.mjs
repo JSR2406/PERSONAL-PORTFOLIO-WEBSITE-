@@ -56,11 +56,11 @@ export const projects = [
   {
     "dataProject": "ventureos",
     "title": "VentureOS | Startup Intelligence",
-    "description": "Source-linked research and programme discovery prototype using hybrid retrieval.",
+    "description": "Founder workspace with 50 programme records, source-linked eligibility warnings and application tracking. Invitation-only PostgreSQL reviewer verified 2 Jan 2027; current calls unverified.",
     "tags": [
-      "LangGraph",
       "FastAPI",
-      "Next.js"
+      "LSA",
+      "PostgreSQL"
     ],
     "icon": "🚀",
     "status": "Private prototype"
@@ -81,7 +81,7 @@ export const projects = [
   {
     "dataProject": "skills-bridge",
     "title": "SkillsBridge",
-    "description": "Mentor discovery, scheduling and session workflows.",
+    "description": "Mentor discovery, scheduling and session workflows. SkillsBridge secured 2nd position at DevFusion, IIT Bombay.",
     "tags": [
       "Next.js",
       "Firebase",
