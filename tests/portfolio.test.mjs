@@ -30,3 +30,12 @@ test('no fake send confirmation or unverified personal documents', () => {
   assert.match(app, /Nothing has been sent/);
   assert.match(app, /legacy-mobile-nav/);
 });
+
+test('VentureOS runtime and SkillsBridge evidence are represented accurately', () => {
+  const venture = projects.find(p => p.dataProject === 'ventureos');
+  const skills = projects.find(p => p.dataProject === 'skills-bridge');
+  assert.match(venture.description, /50 programme records/);
+  assert.ok(venture.tags.includes('PostgreSQL') && venture.tags.includes('LSA'));
+  assert.equal(venture.github, undefined);
+  assert.match(skills.description, /2nd position at DevFusion, IIT Bombay/);
+});
