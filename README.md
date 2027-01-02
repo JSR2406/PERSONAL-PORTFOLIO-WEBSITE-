@@ -38,3 +38,7 @@ This frontend is a legacy source repository. Its historical deployment notes nam
 The selected-work catalog uses a reviewed public-source allowlist drawn from the gallery inventory; private prototypes are described without source URLs, and unverified documents are no longer linked. The CV is available on request. The contact form opens a local email draft with encoded fields and never reports delivery; users send from their own email app.
 
 Run `npm ci`, `npm test` and `npm run build`. CI checks catalog structure, source links and draft-URI encoding without contacting live services. Keyboard navigation and reduced-motion CSS do not depend on a paid service. Browser/device accessibility and host mapping still require further verification.
+
+### January 2 evidence refresh
+
+VentureOS reviewer verification is dated and not a permanent public demo: FastAPI, LSA retrieval and PostgreSQL with 50 catalogue records, not 50 confirmed open calls. SkillsBridge's DevFusion result has been corrected to second position at IIT Bombay, as confirmed by its builder. No startup claims or private source link added.
